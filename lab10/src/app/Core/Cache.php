@@ -1,42 +1,101 @@
 <?php
+
 namespace App\Core;
+
+use Redis;
+use RedisException;
+use Exception;
 
 class Cache
 {
-    private static function getCacheDir(): string
-    {
-        $dir = dirname(__DIR__, 2) . '/cache';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0777, true);
-        }
-        return $dir;
-    }
+    private static ?Redis $redis = null;
 
-    public static function get(string $key)
+    /**
+     * TODO 1.1: Подключение к Redis
+     */
+    public static function redis(): ?Redis
     {
-        $file = self::getCacheDir() . '/' . md5($key) . '.json';
-        if (!file_exists($file)) return null;
-        
-        // TTL 60 секунд
-        if (time() - filemtime($file) > 60) {
-            unlink($file);
+        if (self::$redis !== null) {
+            return self::$redis;
+        }
+
+        try {
+            $redis = new Redis();
+            // Подключаемся к локальному Redis (Docker пробросил порт 6379)
+            // Таймаут 0.5 сек, чтобы если Redis упал, приложение не зависало
+            $redis->connect('127.0.0.1', 6379, 0.5);
+            
+            // Префикс для ключей, чтобы не смешивать с другими приложениями
+            $redis->setOption(Redis::OPT_PREFIX, 'taskapp:');
+            
+            self::$redis = $redis;
+            return self::$redis;
+        } catch (Exception $e) {
+            // Если Redis недоступен, возвращаем null (работаем без кеша)
             return null;
         }
-        return json_decode(file_get_contents($file), true);
     }
 
-    public static function set(string $key, $value): void
+    /**
+     * TODO 2.1: Получить значение из кеша
+     */
+    public static function get(string $key): mixed
     {
-        $file = self::getCacheDir() . '/' . md5($key) . '.json';
-        file_put_contents($file, json_encode($value));
-    }
-
-    // ТОТ САМЫЙ МЕТОД ДЛЯ ИНВАЛИДАЦИИ (УДАЛЕНИЯ КЕША)
-    public static function delete(string $key): void
-    {
-        $file = self::getCacheDir() . '/' . md5($key) . '.json';
-        if (file_exists($file)) {
-            unlink($file);
+        $redis = self::redis();
+        if ($redis === null) {
+            return null;
         }
+
+        try {
+            $value = $redis->get($key);
+            if ($value === false) {
+                return null;
+            }
+            return json_decode($value, true);
+        } catch (RedisException $e) {
+            return null;
+        }
+    }
+
+    /**
+     * TODO 2.1: Записать значение в кеш с TTL
+     */
+    public static function set(string $key, mixed $value, int $ttl = 60): void
+    {
+        $redis = self::redis();
+        if ($redis === null) {
+            return;
+        }
+
+        try {
+            $redis->setex($key, $ttl, json_encode($value));
+        } catch (RedisException $e) {
+            // Игнорируем ошибки записи в кеш
+        }
+    }
+
+    /**
+     * TODO 2.2: Главный метод — алгоритм cache-aside
+     */
+    public static function remember(string $key, int $ttl, callable $callback): mixed
+    {
+        // 1. Проверяем кеш
+        $cached = self::get($key);
+        if ($cached !== null) {
+            // HIT: данные есть в кеше
+            header('X-Cache: HIT');
+            return $cached;
+        }
+
+        // MISS: данных нет, идём в базу
+        header('X-Cache: MISS');
+        $data = $callback();
+
+        // 2. Сохраняем в кеш (если данные не пустые)
+        if ($data !== null && $data !== false) {
+            self::set($key, $data, $ttl);
+        }
+
+        return $data;
     }
 }
