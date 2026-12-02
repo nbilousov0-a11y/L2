@@ -1,22 +1,41 @@
 <?php
-// bin/reset-db.php — возвращает базу данных к исходному состоянию: выполняет sql/schema.sql и sql/seed.sql
-// и очищает кеш приложения в Redis (иначе в кеше остались бы данные прежней базы).
-// Запуск:  php bin/reset-db.php
-// Тесты и эксперименты меняют данные; после них базу удобно вернуть одной командой.
-// Внимание: таблицы users, projects, tasks и auth_tokens удаляются и создаются заново.
-
 declare(strict_types=1);
 
 define('BASE_PATH', dirname(__DIR__));
-define('APP_PATH', BASE_PATH . '/app');
-require APP_PATH . '/autoload.php';
-require APP_PATH . '/helpers.php';
+require __DIR__ . '/../app/helpers.php';
+require __DIR__ . '/../app/Core/Database.php';
+require __DIR__ . '/../app/Core/Cache.php';
+require __DIR__ . '/../app/Core/Queue.php';
 
-$pdo = App\Core\Database::connection();
-foreach (['schema', 'seed'] as $name) {
-    $pdo->exec(file_get_contents(BASE_PATH . '/sql/' . $name . '.sql'));   // exec выполняет весь файл целиком
-    echo 'выполнен sql/' . $name . '.sql' . PHP_EOL;
+use App\Core\Database;
+use App\Core\Cache;
+use App\Core\Queue;
+
+echo "Сброс базы данных...\n";
+
+// Подключаемся к базе
+$pdo = Database::connection(); // Исправлено на connection()
+
+// Выполняем SQL-файлы
+$pdo->exec(file_get_contents(__DIR__ . '/../sql/schema.sql'));
+echo "выполнен sql/schema.sql\n";
+
+$pdo->exec(file_get_contents(__DIR__ . '/../sql/seed.sql'));
+echo "выполнен sql/seed.sql\n";
+
+// Очищаем кеш и очередь
+try {
+    Cache::flushApp();
+    echo "кеш очищен\n";
+} catch (\Throwable $e) {
+    echo "ошибка очистки кеша: " . $e->getMessage() . "\n";
 }
 
-$removed = App\Core\Cache::flushApp();
-echo 'кеш очищен (удалено ключей: ' . $removed . ')' . PHP_EOL;
+try {
+    Queue::flush();
+    echo "очередь задач очищена\n";
+} catch (\Throwable $e) {
+    echo "ошибка очистки очереди: " . $e->getMessage() . "\n";
+}
+
+echo "Готово.\n";
