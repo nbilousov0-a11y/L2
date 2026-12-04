@@ -114,19 +114,19 @@ HTTP-статуса ответа — для точного подсчёта ош
 
 5. Скриншоты
 Проверка записи событий: php bin/events-check.php → «Журнал работает».
-/images/01-events-check.png
+!(images/01-events-check.png)
 
 События в терминале: php bin/events-tail.php.
-/images/02-events-tail.png
+!(images/02-events-tail.png)
 
 Просмотр журнала через API (консоль браузера):
-/images/03-api-events.png
+!(images/03-api-events.png)
 
 Результаты аналитики: вывод php bin/analytics.php.
-/images/04-analytics.png
+!(images/04-analytics.png)
 
 Финальные тесты: результат php tests/api-tests.php.
-/images/05-tests.png
+!(images/05-tests.png)
 
 6. Контрольные вопросы
 1. Что такое событие в информационной системе? Чем журнал событий отличается от журнала ошибок PHP?
