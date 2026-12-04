@@ -78,6 +78,10 @@ foreach ($queries as $title => $sql) {
     }
 }
 if ($json) {
-    echo json_encode($results, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . "\n";
+    // Принудительно очищаем буфер
+    if (ob_get_length()) {
+        ob_end_clean();
+    }
+    echo json_encode($results, JSON_UNESCAPED_UNICODE) . "\n";
 }
 exit($problems === 0 ? 0 : 1);

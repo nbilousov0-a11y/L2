@@ -1,5 +1,5 @@
 <?php
-// app/Models/EventRepository.php — поиск по журналу событий для API.
+// app/Models/EventRepository.php
 
 declare(strict_types=1);
 
@@ -7,6 +7,7 @@ namespace App\Models;
 
 use App\Core\Database;
 use PDO;
+use PDOStatement;
 
 class EventRepository
 {
@@ -17,27 +18,26 @@ class EventRepository
         $this->pdo = Database::connection();
     }
 
-    // TODO 3.1: Список событий с сортировкой, пагинацией и общим числом
-    public function search(array $params = []): array
+    // TODO 3.1 + 3.2: Поиск с фильтрами, сортировкой и пагинацией
+    public function search(array $params, string $sort = '-time', int $limit = 50, int $offset = 0): array
     {
         $where = $this->buildWhere($params);
         
         // Сортировка (по умолчанию новые сверху)
-        $sort = $params['sort'] ?? '-time';
         $orderBy = ($sort === 'time') ? 'e.occurred_at ASC' : 'e.occurred_at DESC';
         
-        // Пагинация
-        $limit = min((int) ($params['limit'] ?? 50), 500);
-        $offset = max((int) ($params['offset'] ?? 0), 0);
+        // Защита от слишком больших значений
+        $limit = min(max($limit, 1), 500);
+        $offset = max($offset, 0);
 
-        // Считаем общее количество для заголовка X-Total-Count
+        // 1. Считаем общее количество для заголовка X-Total-Count
         $countSql = "SELECT COUNT(*) FROM events e $where";
         $countStmt = $this->pdo->prepare($countSql);
         $this->bindWhere($countStmt, $params);
         $countStmt->execute();
         $total = (int) $countStmt->fetchColumn();
 
-        // Получаем сами события с LEFT JOIN на пользователей (чтобы узнать имя)
+        // 2. Получаем сами события с LEFT JOIN на пользователей
         $sql = "
             SELECT e.*, u.name AS user_name 
             FROM events e
@@ -68,7 +68,7 @@ class EventRepository
         ];
     }
 
-    // TODO 3.2: Построение WHERE-условия для фильтров
+    // Построение WHERE-условия для фильтров
     private function buildWhere(array $params): string
     {
         $where = [];
@@ -80,7 +80,6 @@ class EventRepository
             $where[] = "e.user_id = :user_id";
         }
         if (!empty($params['from'])) {
-            // Обе границы включительно
             $where[] = "e.occurred_at >= CAST(:from AS date)";
         }
         if (!empty($params['to'])) {
@@ -90,7 +89,7 @@ class EventRepository
         return count($where) > 0 ? 'WHERE ' . implode(' AND ', $where) : '';
     }
 
-    // Привязка параметров для WHERE (чтобы избежать SQL-инъекций)
+    // Привязка параметров для WHERE (защита от SQL-инъекций)
     private function bindWhere(PDOStatement $stmt, array $params): void
     {
         if (!empty($params['type'])) {

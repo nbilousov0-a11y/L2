@@ -83,8 +83,8 @@ while ((int) $today->modify("-$incidentDay days")->format('N') >= 6 && $incident
 }
 
 $mix = [                                                                        // доли типов событий среди действий участников
-    'any'     => ['login' => 14, 'logout' => 9, 'login_failed' => 3, 'task_created' => 14, 'task_updated' => 32],
-    'manager' => ['task_deleted' => 3, 'project_created' => 1.2, 'project_updated' => 2.5, 'project_deleted' => 0.3],
+    'any'     => ['login' => 14, 'logout' => 9, 'login_failed' => 3, 'booking_created' => 14, 'booking_updated' => 32],
+    'manager' => ['booking_deleted' => 3, 'offer_created' => 1.2, 'offer_updated' => 2.5, 'offer_deleted' => 0.3],
 ];
 $statuses = ['new', 'in_progress', 'done'];
 $fields = ['status', 'status', 'status', 'priority', 'title', 'due_date', 'description'];
@@ -139,13 +139,13 @@ for ($n = 0; $n < $count; $n++) {
                     $ip = '203.0.113.' . mt_rand(1, 40);
                 }
                 break;
-            case 'task_created':
+            case 'booking_created':
                 $title = $words[mt_rand(0, 7)] . ' ' . $things[mt_rand(0, 7)];
                 $description = 'Создана задача «' . $title . '»';
                 $entity = ['task', $tid];
-                $details += ['project_id' => mt_rand(1, 3), 'title' => $title];
+                $details += ['offer_id' => mt_rand(1, 3), 'title' => $title];
                 break;
-            case 'task_updated':
+            case 'booking_updated':
                 $field = $fields[mt_rand(0, count($fields) - 1)];
                 $description = "Изменена задача №$tid ($field)";
                 $entity = ['task', $tid];
@@ -154,13 +154,13 @@ for ($n = 0; $n < $count; $n++) {
                     $details['status'] = [$statuses[mt_rand(0, 1)], $statuses[mt_rand(1, 2)]];
                 }
                 break;
-            case 'task_deleted':
+            case 'booking_deleted':
                 $description = "Удалена задача №$tid";
                 $entity = ['task', $tid];
                 break;
-            default:                                                            // project_*
+            default:                                                            // offer_*
                 $pid = mt_rand(1, 3);
-                $description = ['project_created' => 'Создан проект', 'project_updated' => 'Изменён проект', 'project_deleted' => 'Удалён проект'][$type] . " №$pid";
+                $description = ['offer_created' => 'Создан проект', 'offer_updated' => 'Изменён проект', 'offer_deleted' => 'Удалён проект'][$type] . " №$pid";
                 $entity = ['project', $pid];
         }
     }
