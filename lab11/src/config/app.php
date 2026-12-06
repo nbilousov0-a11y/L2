@@ -4,11 +4,11 @@ return [
     'debug' => true,
 
     'db' => [
-    'host' => 'host.docker.internal',
-    'port' => '5433',
+    'host' => '127.0.0.1',
+    'port' => '5433',     // <-- ОБЯЗАТЕЛЬНО 5433
     'name' => 'taskapp',
     'user' => 'postgres',
-    'password' => 'secret',
+    'password' => 'secret', // <-- Должно быть secret
 ],
 
     'cache' => [

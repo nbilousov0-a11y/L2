@@ -14,21 +14,20 @@ final class Database
     private static ?PDO $pdo = null;
 
     public static function connection(): PDO
-    {
-        if (self::$pdo === null) {
-            $db = config('db');
-            $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', $db['host'], $db['port'], $db['name']);
-            try {
-                self::$pdo = new PDO($dsn, $db['user'], $db['password'], [
-                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,   // ошибки SQL — исключения, а не молчаливое false
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,         // строки — ассоциативные массивы
-                    PDO::ATTR_EMULATE_PREPARES   => false,                    // настоящие подготовленные запросы
-                ]);
-            } catch (PDOException $e) {
-                // код 503 (Service Unavailable): сервер работает, но база недоступна; public/index.php ответит клиенту понятно
-                throw new \RuntimeException('База данных недоступна', 503, $e);
-            }
+{
+    if (self::$pdo === null) {
+        // Жестко задаем порт 5433, так как Docker пробросил базу именно туда
+        $dsn = 'pgsql:host=127.0.0.1;port=5435;dbname=taskapp';
+        try {
+            self::$pdo = new PDO($dsn, 'postgres', 'secret', [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES   => false,
+            ]);
+        } catch (PDOException $e) {
+            throw new \RuntimeException('База данных недоступна: ' . $e->getMessage(), 503, $e);
         }
-        return self::$pdo;
     }
+    return self::$pdo;
+}
 }

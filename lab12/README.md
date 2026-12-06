@@ -75,7 +75,7 @@ FROM events GROUP BY category ORDER BY total DESC;
 -- 5. Свой запрос: активность по часам суток
 SELECT EXTRACT(HOUR FROM occurred_at)::int AS hour, COUNT(*) AS total 
 FROM events GROUP BY hour ORDER BY hour;
-4. Анализ данных и выводы
+## 4. Анализ данных и выводы
 Частые события
 Самые частые события — booking_updated (8555 раз) и booking_created (3781 раза). Это объясняется тем, что основная работа в системе — ведение и изменение статусов задач (бронирований). Реже всего происходят удаления проектов offer_deleted (11 раз) — это редкая административная операция.
 
@@ -112,7 +112,7 @@ User-Agent — для понимания браузера и устройств�
 
 HTTP-статуса ответа — для точного подсчёта ошибок на уровне API.
 
-5. Скриншоты
+## 5. Скриншоты
 Проверка записи событий: php bin/events-check.php → «Журнал работает».
 !(images/01-events-check.png)
 

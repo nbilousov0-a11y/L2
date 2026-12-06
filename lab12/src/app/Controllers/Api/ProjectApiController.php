@@ -6,6 +6,7 @@ declare(strict_types=1);
 namespace App\Controllers\Api;
 
 use App\Core\Events;
+use App\Core\Queue;
 use App\Models\CachedProjectRepository;
 use App\Models\ProjectRepository;
 
@@ -79,6 +80,9 @@ final class ProjectApiController
             'entity_id'   => (int) $id,
             'details'     => ['title' => $updated['title']]
         ]);
+
+        // TODO 3.4: Обновляем название проекта во всех его задачах в OpenSearch
+        Queue::push('search_index', ['project_id' => (int) $id]);
 
         json_response($updated);
     }

@@ -1,11 +1,11 @@
 <?php
 // app/Controllers/Api/TaskApiController.php — REST API ресурса «задачи» (/api/tasks).
-// Все адреса API защищены входом (public/index.php); удалять задачи может только руководитель.
 
 declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Core\Queue;
 use App\Jobs\Jobs;
 use App\Models\CachedTaskRepository;
 use App\Models\ProjectRepository;
@@ -18,11 +18,11 @@ final class TaskApiController
 
     public function __construct()
     {
-        $this->tasks = new CachedTaskRepository();          // задачи с кешем (вместо обычного TaskRepository)
+        $this->tasks = new CachedTaskRepository();
         $this->projects = new ProjectRepository();
     }
 
-    // GET /api/tasks  или  GET /api/tasks?status=done&project_id=1&q=форма&sort=-id&limit=50&offset=100
+    // GET /api/tasks
     public function index(): void
     {
         $status = is_string($_GET['status'] ?? null) ? $_GET['status'] : '';
@@ -51,7 +51,7 @@ final class TaskApiController
     public function store(): void
     {
         $data = json_input();
-        $data += ['description' => '', 'status' => 'new', 'priority' => 'medium', 'due_date' => null];   // значения по умолчанию
+        $data += ['description' => '', 'status' => 'new', 'priority' => 'medium', 'due_date' => null];
 
         $errors = $this->validate($data);
         if ($errors) {
@@ -59,6 +59,10 @@ final class TaskApiController
         }
 
         $task = $this->tasks->add($this->clean($data));
+
+        // TODO 3.4: Ставим в очередь на индексацию в OpenSearch
+        Queue::push('search_index', ['task_id' => (int) $task['id']]);
+
         header('Location: /api/tasks/' . $task['id']);
         json_response($task, 201);
     }
@@ -79,7 +83,7 @@ final class TaskApiController
 
         $updated = $this->tasks->update($task['id'], $this->clean($data));
 
-        // TODO 2.2: Постановка в очередь при смене статуса
+        // Постановка в очередь при смене статуса (уведомление)
         if ($updated['status'] !== $task['status']) {
             $actor = current_user();
             $jobId = Jobs::dispatch('notification', [
@@ -95,20 +99,26 @@ final class TaskApiController
             }
         }
 
+        // TODO 3.4: Ставим в очередь на индексацию в OpenSearch (при любом изменении)
+        Queue::push('search_index', ['task_id' => (int) $updated['id']]);
+
         json_response($updated);
     }
 
     // DELETE /api/tasks/5 — только руководитель (manager)
     public function destroy(string $id): void
     {
-        require_role('manager');                           // другая роль — ответ 403
+        require_role('manager');
         if (!$this->tasks->delete((int) $id)) {
             json_error('Задача не найдена', 404);
         }
+
+        // TODO 3.4: Ставим в очередь на удаление из OpenSearch
+        Queue::push('search_index', ['task_id' => (int) $id]);
+
         no_content();
     }
 
-    // Оставляет только известные поля (лишние, присланные клиентом, отбрасываются)
     private function clean(array $data): array
     {
         return [
@@ -121,7 +131,6 @@ final class TaskApiController
         ];
     }
 
-    // Проверка данных: массив ошибок «поле => сообщение»
     private function validate(array $data): array
     {
         $errors = [];
