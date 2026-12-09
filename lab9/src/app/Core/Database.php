@@ -18,10 +18,10 @@ class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             ]);
         } catch (\PDOException $e) {
+            // Для API возвращаем 503, а не 200
             http_response_code(503);
             header('Content-Type: application/json; charset=utf-8');
-            // Выводим точную ошибку, чтобы понять, что не так с базой
-            echo json_encode(['error' => 'Ошибка БД: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['error' => 'База данных недоступна: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
             exit;
         }
     }

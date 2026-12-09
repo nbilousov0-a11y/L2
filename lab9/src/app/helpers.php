@@ -6,11 +6,15 @@ function json_response($data, $status = 200) {
     exit;
 }
 
-function json_error($message, $status = 400) {
-    json_response(['error' => $message], $status);
+function json_error($message, $status = 400, $errors = []) {
+    $data = ['error' => $message];
+    if ($errors) {
+        $data['errors'] = $errors;
+    }
+    json_response($data, $status);
 }
 
-// Вспомогательная функция для подключения классов без Composer
+// Автозагрузка классов
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
     if (strncmp($prefix, $class, strlen($prefix)) !== 0) return;
@@ -18,17 +22,67 @@ spl_autoload_register(function ($class) {
     $file = dirname(__DIR__) . '/app/' . str_replace('\\', '/', $relative) . '.php';
     if (file_exists($file)) require $file;
 });
-function require_auth() {
-    // Получаем заголовки запроса
-    $headers = getallheaders();
-    $auth = $headers['Authorization'] ?? '';
+
+function require_auth(): void
+{
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (!preg_match('/^Bearer\s+(.+)$/i', $header, $m)) {
+        json_error('Требуется авторизация', 401);
+    }
+    $token = $m[1];
     
-    // Если нет заголовка или он не начинается с "Bearer " — отказ 401
-    if (!$auth || strpos($auth, 'Bearer ') !== 0) {
+    // Ищем по хешу (используем полный путь к классу)
+    $stmt = \App\Core\Database::connect()->prepare('SELECT user_id FROM auth_tokens WHERE token_hash = :hash AND expires_at > now()');
+    $stmt->execute(['hash' => hash('sha256', $token)]);
+    $userId = $stmt->fetchColumn();
+    
+    if ($userId === false) {
         json_error('Требуется авторизация', 401);
     }
     
-    // В реальном проекте здесь был бы поиск токена в базе. 
-    // Для простоты сделаем вид, что любой токен правильный.
-    return true;
+    // Загружаем пользователя
+    $userStmt = \App\Core\Database::connect()->prepare('SELECT * FROM users WHERE id = :id');
+    $userStmt->execute(['id' => $userId]);
+    $user = $userStmt->fetch();
+    
+    if (!$user) {
+        json_error('Требуется авторизация', 401);
+    }
+    
+    $GLOBALS['current_user'] = $user;
+}
+
+function current_user(): ?array
+{
+    return $GLOBALS['current_user'] ?? null;
+}
+
+function public_user(array $user): array
+{
+    return [
+        'id' => $user['id'],
+        'name' => $user['name'],
+        'email' => $user['email'],
+        'role' => $user['role'],
+    ];
+}
+
+function json_input(): array
+{
+    $raw = file_get_contents('php://input');
+    return json_decode($raw, true) ?? [];
+}
+
+function require_role(string $role): void
+{
+    $user = current_user();
+    if ($user === null || $user['role'] !== $role) {
+        json_error('Доступ запрещён', 403);
+    }
+}
+
+function no_content(): void
+{
+    http_response_code(204);
+    exit;
 }
