@@ -55,7 +55,7 @@ final class Jobs
         $sync = config('queue')['mode'] === 'sync'
             || (config('debug') && ($_SERVER['HTTP_X_QUEUE_MODE'] ?? '') === 'sync');
         if ($sync) {
-            self::run(['id' => 'sync', 'type' => $type, 'payload' => $payload, 'attempts' => 0]);
+            self::run(['id' => bin2hex(random_bytes(8)), 'type' => $type, 'payload' => $payload, 'attempts' => 0]);
             return 'sync';
         }
         try {

@@ -227,7 +227,7 @@ expectStatus('после выхода токен не работает', 401, ca
 
 $token = login('maria@example.com');
 try {
-    Database::connection()->exec("UPDATE auth_tokens SET expires_at = now() - interval '1 hour'");
+    Database::connect()->exec("UPDATE auth_tokens SET expires_at = now() - interval '1 hour'");
 } catch (Throwable $e) {
     check('подключение к базе данных из теста', false, $e->getMessage());
 }
@@ -394,7 +394,7 @@ putenv('NOTIFY_SECONDS=0');
 $payload = ['task_id' => 2, 'title' => 'Проверка', 'old_status' => 'new', 'new_status' => 'done', 'actor_id' => 2, 'actor_name' => 'Игорь'];
 (new App\Jobs\NotificationJob())->handle($payload, 'testjob00000001', 1);
 (new App\Jobs\NotificationJob())->handle($payload, 'testjob00000001', 2);
-$count = (int) Database::connection()->query("SELECT COUNT(*) FROM notifications WHERE job_id = 'testjob00000001'")->fetchColumn();
+$count = (int) Database::connect()->query("SELECT COUNT(*) FROM notifications WHERE job_id = 'testjob00000001'")->fetchColumn();
 check('идемпотентность: повторное выполнение не создаёт второго уведомления', $count === 1, "уведомлений: $count");
 
 // ---------------------------------------------------------------------
@@ -416,7 +416,7 @@ if ($skipReports) {
 
     runWorker();
     $r = call('GET', "/api/reports/$reportId", null, $manager);
-    $total = (int) Database::connection()->query('SELECT COUNT(*) FROM tasks')->fetchColumn();
+    $total = (int) Database::connect()->query('SELECT COUNT(*) FROM tasks')->fetchColumn();
     check('после воркера статус — done, число строк равно числу задач', ($r['json']['status'] ?? '') === 'done' && ($r['json']['rows_count'] ?? -1) === $total, json_encode($r['json'], JSON_UNESCAPED_UNICODE));
     $file = call('GET', "/api/reports/$reportId/download", null, $manager);
     expectStatus('скачивание готового отчёта', 200, $file);
@@ -435,7 +435,12 @@ if ($skipReports) {
 // ---------------------------------------------------------------------
 section('13. Свои проверки очереди');
 // ---------------------------------------------------------------------
-// Здесь можно добавить свои проверки (не обязательно)
+Queue::flush();
+$r = call('GET', '/api/tasks/2', null, $manager);
+$title = $r['json']['title'] ?? 'Проверка';
+$r = call('PATCH', '/api/tasks/2', ['title' => $title], $manager);
+check('правка без смены статуса не ставит задачу', $r['status'] === 200 && Queue::stats()['waiting'] === 0 && !isset($r['headers']['x-job-id']));
+check('уведомление содержит название задачи', str_contains($notes[0]['message'] ?? '', $title));
 
 // ---------------------------------------------------------------------
 echo "\nИтого: $passed прошло, $failed не прошло\n";

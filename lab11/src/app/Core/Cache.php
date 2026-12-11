@@ -56,6 +56,7 @@ class Cache
 
     public static function remember(string $key, int $ttl, callable $callback): mixed
     {
+        if (config('debug') && ($_SERVER['HTTP_X_CACHE_MODE'] ?? '') === 'off') { header('X-Cache: BYPASS'); return $callback(); }
         $cached = self::get($key);
         if ($cached !== null) {
             header('X-Cache: HIT');
@@ -92,19 +93,22 @@ class Cache
     /**
      * Метод для очистки кеша (нужен для скрипта reset-db.php)
      */
-    public static function flushApp(): void
+    public static function flushApp(): int
     {
         $redis = self::redis();
-        if ($redis === null) return;
+        if ($redis === null) return 0;
 
         try {
             // Находим все ключи с нашим префиксом и удаляем их
-            $keys = $redis->keys('*');
+            $keys = $redis->rawCommand('KEYS', 'booking_app:*');
             if (!empty($keys)) {
-                $redis->del($keys);
+                return (int) $redis->del(array_map(fn($k) => str_starts_with($k, 'booking_app:') ? substr($k, 12) : $k, $keys));
             }
         } catch (Exception $e) {
             // Игнорируем ошибки очистки
         }
+        return 0;
     }
+    public static function forget(string ...$keys): void { $r = self::redis(); if ($r) $r->del($keys); }
+    public static function bump(string $key): void { $r = self::redis(); if ($r) { $r->setnx($key, 1); $r->incr($key); } }
 }

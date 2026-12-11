@@ -46,10 +46,8 @@ function is_public_api(): bool
 }
 
 // Требует авторизацию
-function require_auth(): void
+function require_auth(): array
 {
-    // ОТЛАДКА: записываем входящий токен
-    file_put_contents(__DIR__ . '/../debug_auth.log', "Проверка токена. Токен: " . ($_SERVER['HTTP_AUTHORIZATION'] ?? 'нет') . "\n", FILE_APPEND);
 
     $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
     if (!preg_match('/^Bearer\s+(.+)$/i', $header, $m)) {
@@ -62,6 +60,7 @@ function require_auth(): void
     }
     // Сохраняем пользователя в глобальной переменной для current_user()
     $GLOBALS['current_user'] = $user;
+    return $user;
 }
 
 // Возвращает текущего пользователя
@@ -85,7 +84,18 @@ function public_user(array $user): array
 function json_input(): array
 {
     $raw = file_get_contents('php://input');
-    return json_decode($raw, true) ?? [];
+
+    if ($raw === false || trim($raw) === '') {
+        return [];
+    }
+
+    $data = json_decode($raw, true);
+
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
+        json_error('Некорректный JSON', 400);
+    }
+
+    return $data;
 }
 
 // Отправляет CORS-заголовки
@@ -108,3 +118,5 @@ function e(string $str): string
 {
     return htmlspecialchars($str, ENT_QUOTES, 'UTF-8');
 }
+function bearer_token(): ?string { return preg_match('/^Bearer\s+(.+)$/i', $_SERVER['HTTP_AUTHORIZATION'] ?? '', $m) ? $m[1] : null; }
+function require_role(string $role): array { $user = current_user() ?? require_auth(); if ($user['role'] !== $role) json_error('Доступ запрещён', 403); return $user; }

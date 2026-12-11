@@ -12,8 +12,9 @@ use PDOException;
 final class Database
 {
     private static ?PDO $pdo = null;
+    public static function connection(): PDO { return self::connect(); }
 
-    public static function connection(): PDO
+    public static function connect(): PDO
 {
     if (self::$pdo === null) {
         // Жестко задаем порт 5433, так как Docker пробросил базу именно туда

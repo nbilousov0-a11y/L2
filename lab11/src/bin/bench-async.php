@@ -45,7 +45,7 @@ function request(string $method, string $url, ?string $token, ?array $body = nul
     $head = substr($response, 0, curl_getinfo($ch, CURLINFO_HEADER_SIZE));
     curl_close($ch);
     preg_match('/^x-job-id:\s*(\S+)/mi', $head, $m);
-    return [$ms, $status, $m[1] ?? '-'];
+    return [$ms, $status, $m[1] ?? '-', json_decode(substr($response, strlen($head)), true)];
 }
 
 // Вход под участником: возвращает токен
@@ -70,7 +70,9 @@ $rows = [];
 foreach (['sync' => ['X-Queue-Mode: sync'], 'async' => []] as $mode => $extra) {
     $times = [];
     for ($i = 0; $i < $n; $i++) {
-        $status = $i % 2 === 0 ? 'done' : 'in_progress';             // каждый раз другой статус: иначе уведомления не будет
+        [, $readCode, , $current] = request('GET', $base . '/api/tasks/2', $token);
+        if ($readCode !== 200) exit(2);
+        $status = $current['status'] === 'done' ? 'in_progress' : 'done';             // каждый раз другой статус: иначе уведомления не будет
         [$ms, $code, $job] = request('PATCH', $base . '/api/tasks/2', $token, ['status' => $status], $extra);
         if ($code !== 200) {
             fwrite(STDERR, "PATCH вернул код $code\n");
@@ -89,11 +91,17 @@ printf("| sync (без очереди) | %.0f | пользователь ждё�
 printf("| async (с очередью) | %.0f | задача положена в очередь, ответ сразу; уведомление создаст воркер |\n", $async);
 printf("\nОтвет с очередью быстрее в %.0f раз(а).\n", $sync / max(0.1, $async));
 
-// TODO 5.1  Замер для второй операции. Добавьте сюда замер заказа отчёта (или своей операции): сколько миллисекунд сервер отвечает
-//           на POST /api/reports и через сколько миллисекунд отчёт становится готовым (нужен запущенный воркер).
-//             1) войдите под Анной: $manager = login($base, 'anna@example.com');
-//             2) запомните время: $start = hrtime(true); отправьте POST /api/reports (curl или file_get_contents, как в функции request());
-//                время ответа: (hrtime(true) - $start) / 1e6 миллисекунд; из ответа возьмите $report['id'];
-//             3) в цикле с паузой usleep(200_000) спрашивайте GET /api/reports/<id>, пока status не станет done (или failed),
-//                и напечатайте время от заказа до готовности.
-//           ✔ Проверка: ответ на POST — десятки миллисекунд, готовность — около REPORT_SECONDS секунд (по умолчанию 2).
+$manager = login($base, 'anna@example.com');
+if (!$manager) exit(2);
+foreach (['async' => [], 'sync' => ['X-Queue-Mode: sync']] as $mode => $extra) {
+    $start = hrtime(true);
+    [$ms, $code, , $report] = request('POST', $base . '/api/reports', $manager, [], $extra);
+    if ($code !== 202 || !isset($report['id'])) { fwrite(STDERR, "POST reports: $code\n"); exit(2); }
+    do {
+        [, $code, , $state] = request('GET', $base . '/api/reports/' . $report['id'], $manager);
+        if ($code !== 200 || ($state['status'] ?? '') === 'failed' || (hrtime(true)-$start)/1e9 > 120) { fwrite(STDERR, "Отчёт не готов: проверьте воркер\n"); exit(2); }
+        if ($state['status'] === 'done') break;
+        usleep(200000);
+    } while (true);
+    printf("| CSV %s | %.0f мс ответ | %.0f мс до готовности |\n", $mode, $ms, (hrtime(true)-$start)/1e6);
+}

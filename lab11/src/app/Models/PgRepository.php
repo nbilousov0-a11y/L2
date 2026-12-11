@@ -23,20 +23,20 @@ abstract class PgRepository
     public function all(): array
     {
         $key = "{$this->table}:all";
-        return Cache::remember($key, 300, function () {
+        return (function () {
             return $this->pdo()->query("SELECT {$this->columns} FROM {$this->table} ORDER BY id")->fetchAll();
-        });
+        })();
     }
 
     // Запись по номеру или null (с кешированием)
     public function find(int $id): ?array
     {
         $key = "{$this->table}:item:{$id}";
-        return Cache::remember($key, 60, function () use ($id) {
+        return (function () use ($id) {
             $stmt = $this->pdo()->prepare("SELECT {$this->columns} FROM {$this->table} WHERE id = :id");
             $stmt->execute(['id' => $id]);
             return $stmt->fetch() ?: null;
-        });
+        })();
     }
 
     // Добавляет запись (с инвалидацией кеша)

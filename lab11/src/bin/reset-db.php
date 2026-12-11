@@ -13,7 +13,7 @@ define('APP_PATH', BASE_PATH . '/app');
 require APP_PATH . '/autoload.php';
 require APP_PATH . '/helpers.php';
 
-$pdo = App\Core\Database::connection();
+$pdo = App\Core\Database::connect();
 foreach (['schema', 'seed'] as $name) {
     $pdo->exec(file_get_contents(BASE_PATH . '/sql/' . $name . '.sql'));   // exec выполняет весь файл целиком
     echo 'выполнен sql/' . $name . '.sql' . PHP_EOL;

@@ -60,8 +60,6 @@ final class TaskApiController
 
         $task = $this->tasks->add($this->clean($data));
 
-        // TODO 3.4: Ставим в очередь на индексацию в OpenSearch
-        Queue::push('search_index', ['task_id' => (int) $task['id']]);
 
         header('Location: /api/tasks/' . $task['id']);
         json_response($task, 201);
@@ -99,8 +97,6 @@ final class TaskApiController
             }
         }
 
-        // TODO 3.4: Ставим в очередь на индексацию в OpenSearch (при любом изменении)
-        Queue::push('search_index', ['task_id' => (int) $updated['id']]);
 
         json_response($updated);
     }
@@ -113,8 +109,6 @@ final class TaskApiController
             json_error('Задача не найдена', 404);
         }
 
-        // TODO 3.4: Ставим в очередь на удаление из OpenSearch
-        Queue::push('search_index', ['task_id' => (int) $id]);
 
         no_content();
     }
