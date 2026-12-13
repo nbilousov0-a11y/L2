@@ -5,7 +5,7 @@
 -- =====================================================================
 
 SET client_min_messages = warning;   -- не показывать сообщения «таблицы ещё нет»
-DROP TABLE IF EXISTS events_big, events, notifications, report_requests, auth_tokens, tasks, projects, users CASCADE;   -- events_big: большая таблица для сравнения скорости (bin/load-bigevents.php)
+DROP TABLE IF EXISTS bookings, offers, events_big, events, notifications, report_requests, auth_tokens, tasks, projects, users CASCADE;   -- events_big: большая таблица для сравнения скорости (bin/load-bigevents.php)
 
 -- Участники команды. Пароль хранится только в виде хеша (password_hash из PHP).
 CREATE TABLE users (
@@ -99,3 +99,8 @@ CREATE INDEX idx_notifications_user_id ON notifications (user_id);
 CREATE INDEX idx_events_occurred_at ON events (occurred_at);
 CREATE INDEX idx_events_type_time ON events (type, occurred_at);
 CREATE INDEX idx_events_user_id ON events (user_id);
+
+CREATE TABLE offers (id SERIAL PRIMARY KEY, title VARCHAR(200) NOT NULL, destination VARCHAR(150) NOT NULL, departure_date DATE NOT NULL, price INTEGER NOT NULL CHECK(price>0));
+CREATE TABLE bookings (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), offer_id INTEGER NOT NULL REFERENCES offers(id), status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','cancelled')), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX idx_bookings_user ON bookings(user_id);
+CREATE INDEX idx_bookings_offer ON bookings(offer_id);

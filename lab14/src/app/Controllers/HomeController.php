@@ -9,6 +9,6 @@ final class HomeController
 {
     public function index(): void
     {
-        redirect('/client/');
+        redirect('/client/travel.html');
     }
 }

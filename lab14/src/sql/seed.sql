@@ -21,3 +21,5 @@ INSERT INTO tasks (project_id, title, description, status, priority, due_date) V
     (2, 'Реализовать список заказов',          'Фильтр по статусу заказа',            'in_progress', 'high',   '2026-10-12'),
     (2, 'Настроить уведомления',               'Push и письма',                       'new',         'medium', '2026-10-25'),
     (3, 'Собрать требования у отдела кадров',  '',                                    'new',         'medium', '2026-10-08');
+
+INSERT INTO offers(title,destination,departure_date,price) VALUES ('Выходные в Казани','Казань',CURRENT_DATE+14,18000),('Карелия: озёра и леса','Карелия',CURRENT_DATE+21,29000),('Путешествие на Алтай','Алтай',CURRENT_DATE+35,56000),('Море и горы','Сочи',CURRENT_DATE+28,42000);

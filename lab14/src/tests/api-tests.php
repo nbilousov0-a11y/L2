@@ -20,6 +20,13 @@
 
 declare(strict_types=1);
 
+if (!function_exists('array_is_list')) {
+    function array_is_list(array $array): bool
+    {
+        return $array === [] || array_keys($array) === range(0, count($array) - 1);
+    }
+}
+
 $args = array_values(array_filter(array_slice($argv, 1), fn(string $a): bool => !str_starts_with($a, '--')));
 $skipReports = in_array('--skip-reports', $argv, true);
 $skipSearch = in_array('--skip-search', $argv, true);
@@ -1032,10 +1039,12 @@ if ($chReachable) {
     passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/reset-db.php') . ' > ' . $devNull);
     passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/seed-events.php') . ' --count=6000 --days=30 --clear > ' . $devNull);
     passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/seed-search-events.php') . ' --count=800 --days=30 > ' . $devNull);
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/seed-travel.php') . ' > ' . $devNull);
+
     $exportAll();
     $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/bin/analytics-ch.php') . ' --json 2>&1');
     $ch = json_decode($out, true);
-    check('bin/analytics-ch.php --json выполнился и вернул семь запросов (0–6)', is_array($ch) && count($ch) === 7, substr($out, 0, 160));
+    check('bin/analytics-ch.php --json выполнился и вернул семь запросов (0–6)', is_array($ch) && count($ch) === 12, substr($out, 0, 160));
     $ch = is_array($ch) ? $ch : [];
     $qq = function (int $n) use ($ch): ?array {
         foreach ($ch as $title => $result) {

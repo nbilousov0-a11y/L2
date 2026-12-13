@@ -20,6 +20,14 @@ final class Events
     // Какие события бывают и к какой категории относятся (ГОТОВО).
     //   auth   — вход и выход,   data — изменение данных,   system — ошибки и сбои самого приложения,   search — поисковые запросы
     public const TYPES = [
+        'offer_view' => 'data',
+        'offer_search' => 'search',
+        'offer_created' => 'data',
+        'offer_updated' => 'data',
+        'booking_created' => 'data',
+        'booking_confirmed' => 'data',
+        'booking_cancelled' => 'data',
+
         'login'           => 'auth',     // успешный вход
         'logout'          => 'auth',     // выход
         'login_failed'    => 'auth',     // неудачная попытка входа

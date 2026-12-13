@@ -56,3 +56,12 @@ $router->get('/api/debug/error', [DebugController::class, 'error']);            
 
 // ---------- Полнотекстовый поиск (лабораторная работа №13) ----------
 $router->get('/api/search', [SearchApiController::class, 'index']);            // поиск по задачам в OpenSearch
+
+// Вариант 1: туристические услуги.
+$router->get('/api/offers', [\App\Controllers\Api\TravelApiController::class, 'offers']);
+$router->get('/api/offers/{id}', [\App\Controllers\Api\TravelApiController::class, 'show']);
+$router->post('/api/offers', [\App\Controllers\Api\TravelApiController::class, 'save']);
+$router->put('/api/offers/{id}', [\App\Controllers\Api\TravelApiController::class, 'save']);
+$router->get('/api/bookings', [\App\Controllers\Api\TravelApiController::class, 'bookings']);
+$router->post('/api/bookings', [\App\Controllers\Api\TravelApiController::class, 'book']);
+$router->patch('/api/bookings/{id}', [\App\Controllers\Api\TravelApiController::class, 'status']);

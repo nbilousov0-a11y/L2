@@ -46,7 +46,7 @@ FROM events
 GROUP BY category
 ORDER BY total DESC;
 
--- @query 5. Свой запрос (задание 5.1): например, активность по часам суток
+-- @query 5. Анализ активности пользователей по часам суток (UTC)
 SELECT EXTRACT(HOUR FROM occurred_at)::int AS hour, COUNT(*) AS total
 FROM events
 GROUP BY hour

@@ -69,3 +69,19 @@ WHERE type = 'search'
 GROUP BY query
 ORDER BY searches DESC, query
 LIMIT 10;
+
+
+-- @query 7. Популярные направления
+SELECT JSONExtractString(details,'destination') AS destination, count() AS total FROM events WHERE type='offer_view' GROUP BY destination ORDER BY total DESC;
+
+-- @query 8. Динамика заявок
+SELECT toDate(occurred_at) AS day,count() AS total FROM events WHERE type='booking_created' GROUP BY day ORDER BY day;
+
+-- @query 9. Результаты обработки
+SELECT type,count() AS total FROM events WHERE type IN ('booking_confirmed','booking_cancelled') GROUP BY type;
+
+-- @query 10. Активные клиенты
+SELECT user_name,count() AS total FROM events WHERE type='booking_created' GROUP BY user_name ORDER BY total DESC;
+
+-- @query 11. Поиск направлений
+SELECT JSONExtractString(details,'q') AS query,count() AS total FROM events WHERE type='offer_search' GROUP BY query ORDER BY total DESC;
