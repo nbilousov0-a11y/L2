@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+src/storage/reports/*.csv
+src/test-results.txt
+src/bin/.ai-stub-*
