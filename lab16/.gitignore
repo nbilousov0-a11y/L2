@@ -1,0 +1,9 @@
+.env
+*.log
+src/storage/reports/*.csv
+src/test-results*.txt
+src/profile-*.txt
+src/load-test-results.txt
+.env.*
+!.env.example
+src/bin/.ai-stub-*

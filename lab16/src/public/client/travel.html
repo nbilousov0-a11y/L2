@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Туристические услуги — AI-помощник</title>
+  <link rel="stylesheet" href="css/travel.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark">↗</span><div><strong>Туристические услуги</strong><small>Система бронирования</small></div></div>
+  <div class="session"><span id="identity"></span><button id="logout" hidden>Выйти</button></div>
+</header>
+<main>
+  <section id="login-screen" class="login panel">
+    <h1>Вход в систему</h1>
+    <p>Выберите учебную учётную запись клиента или менеджера.</p>
+    <form id="login-form">
+      <label>Электронная почта<input type="email" name="email" value="igor@example.com" required></label>
+      <label>Пароль<input type="password" name="password" value="123456" required></label>
+      <button class="primary" type="submit">Войти</button>
+    </form>
+    <p class="hint">Клиент: igor@example.com<br>Менеджер: anna@example.com<br>Учебный пароль — 123456</p>
+  </section>
+  <div id="workspace" hidden>
+    <div class="heading"><div><h1 id="page-title">Путешествия</h1><p id="page-subtitle">Выберите предложение и оформите заявку.</p></div><a href="/client/">Исходное приложение ↗</a></div>
+    <section class="panel assistant">
+      <div class="panel-head"><div><h2>AI-помощник</h2><p>Ответ по предложениям из каталога, с указанием источников.</p></div><span class="pill" id="ai-mode">Учебный режим</span></div>
+      <form id="ask-form" class="inline"><input name="question" minlength="3" maxlength="300" placeholder="Например: какие туры на Алтай?" required><button class="primary">Спросить помощника</button></form>
+      <div id="ai-result" class="result" hidden><div class="panel-head"><h3 id="ai-title"></h3><span id="ai-meta" class="pill"></span></div><p id="ai-text"></p><ul id="ai-sources"></ul></div>
+    </section>
+    <section class="panel" id="manager-editor" hidden>
+      <h2 id="editor-title">Новое предложение</h2>
+      <form id="offer-form" class="editor">
+        <label>Название<input name="title" minlength="3" maxlength="200" required></label>
+        <label>Направление<input name="destination" minlength="3" maxlength="150" required></label>
+        <label>Дата начала<input type="date" name="start_date" required></label>
+        <label>Дата окончания<input type="date" name="end_date" required></label>
+        <label>Стоимость на человека, ₽<input type="number" name="price" min="0" max="9999999999" step="0.01" required></label>
+        <label class="wide">Описание<textarea name="description" rows="3" maxlength="2000"></textarea></label>
+        <div class="wide buttons"><button class="secondary" type="button" id="generate">AI: подготовить описание</button><button type="submit" class="primary">Сохранить</button><button type="button" id="cancel-edit">Очистить</button></div>
+      </form>
+    </section>
+    <section>
+      <div class="section-head"><h2>Каталог предложений</h2><label class="filter"><input id="filter" placeholder="Поиск направления или тура"></label></div>
+      <div id="offers" class="offer-grid"></div>
+    </section>
+    <section class="panel" id="booking-editor" hidden>
+      <h2 id="booking-title">Оформление заявки</h2>
+      <form id="booking-form" class="editor">
+        <input type="hidden" name="offer_id">
+        <label>Количество туристов<input name="people" type="number" min="1" max="20" value="1" required></label>
+        <label class="wide">Комментарий<textarea name="note" rows="2" maxlength="500" placeholder="Дополнительные пожелания (не указывайте личные данные)"></textarea></label>
+        <div class="wide buttons"><button class="primary" type="submit">Оформить бронирование</button><button type="button" id="cancel-booking">Отмена</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-head"><h2 id="bookings-title">Мои бронирования</h2><button id="refresh">Обновить</button></div>
+      <div class="table-wrap"><table><thead><tr><th>№</th><th>Предложение</th><th id="client-col">Клиент</th><th>Туристов</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="bookings"></tbody></table></div>
+      <div class="section-head"><button id="booking-prev" disabled>← Назад</button><span id="booking-page" aria-live="polite"></span><button id="booking-next" disabled>Далее →</button></div>
+    </section>
+    <section class="panel" id="job-panel" hidden>
+      <div class="panel-head"><div><h2>Фоновое AI-резюме</h2><p id="job-info">—</p></div><button id="poll-job">Проверить статус</button></div>
+      <p id="job-result" class="job-text"></p>
+    </section>
+  </div>
+  <p id="message" role="status" aria-live="polite" hidden></p>
+</main>
+<script src="js/travel.js" defer></script>
+</body>
+</html>
